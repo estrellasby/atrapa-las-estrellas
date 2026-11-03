@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atrapa las estrellas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121428">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#111326; --field:#171a31; --grid:#202440; --ink:#f1f2ff; --muted:#a2a8cd;
+  --cap:#262a4b; --cap-edge:#0b0d1d; --cap-on:#f05b96; --cap-on-ink:#1a1030;
+  --player:#19c9a0; --eye:#111326; --star:#ffd54a; --veil:rgba(17,19,38,.88);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#121428; --field:#1a1d38; --grid:#232749; --ink:#eef0ff; --muted:#9aa1cf;
+    --cap:#2a2e55; --cap-edge:#0b0d1d; --cap-on:#ff6fa3; --cap-on-ink:#1a1030;
+    --player:#8795ff; --eye:#121428; --star:#ffd54a; --veil:rgba(18,20,40,.88);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121428; --field:#1a1d38; --grid:#232749; --ink:#eef0ff; --muted:#9aa1cf;
+  --cap:#2a2e55; --cap-edge:#0b0d1d; --cap-on:#ff6fa3; --cap-on-ink:#1a1030;
+  --player:#8795ff; --eye:#121428; --star:#ffd54a; --veil:rgba(18,20,40,.88);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100%;min-height:100dvh;padding:8px;background:var(--bg);color:var(--ink);
+  font-family:"Fredoka",ui-rounded,"Nunito",system-ui,sans-serif;font-weight:500;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overscroll-behavior:none;
+}
+main{width:100%;max-width:640px}
+.hud{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;margin-bottom:10px;min-height:42px}
+h1{margin:0;font-size:1.18rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.stats{margin:0;display:flex;align-items:center;gap:12px;color:var(--muted);white-space:nowrap;font-size:.88rem}
+.stats b{display:inline-block;min-width:1.5ch;text-align:right;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.stage{position:relative;border-radius:22px;overflow:hidden;background:var(--field);box-shadow:0 0 0 2px #2b3053,0 8px 24px rgba(0,0,0,.22)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:8/5}
+.veil{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;background:var(--veil);cursor:pointer}
+.veil[hidden]{display:none}
+.big{margin:0 0 6px;font-size:1.7rem;font-weight:700}
+.sub{margin:0 auto;max-width:34ch;color:var(--muted)}
+.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,50px);gap:5px;justify-content:center;margin-top:16px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.pad[hidden]{display:none}
+.touch-key{display:grid;place-items:center;width:54px;height:48px;padding:0;border:1px solid #34395e;border-radius:11px;background:linear-gradient(145deg,#2c3158,#222646);color:#f0f1ff;font:700 1.05rem "Fredoka",system-ui,sans-serif;box-shadow:0 5px 0 #0b0d1d;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .07s,box-shadow .07s,background .07s}
+.touch-key.w{grid-column:2;grid-row:1}.touch-key.a{grid-column:1;grid-row:2}.touch-key.s{grid-column:2;grid-row:2}.touch-key.d{grid-column:3;grid-row:2}
+.touch-key.active{transform:translateY(5px) scale(.96);box-shadow:0 0 0 #0b0d1d;background:var(--cap-on);color:var(--cap-on-ink);border-color:var(--cap-on)}
+.keyboard-controls{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px);gap:7px;margin-top:18px;justify-content:center;align-items:center}
+.keycap{display:grid;place-items:center;height:44px;border:2px solid var(--cap-edge);border-radius:10px;background:var(--cap);color:var(--ink);font-weight:700;font-size:1rem;box-shadow:0 4px 0 var(--cap-edge)}
+.keycap.active{transform:translateY(5px) scale(.96);box-shadow:0 0 0 var(--cap-edge);background:var(--cap-on);border-color:var(--cap-on);color:var(--cap-on-ink)}
+.keycap{transition:transform .07s,box-shadow .07s,background .07s,color .07s}
+.keycap.w{grid-column:2;grid-row:1}.keycap.a{grid-column:1;grid-row:2}.keycap.s{grid-column:2;grid-row:2}.keycap.d{grid-column:3;grid-row:2}
+@media (hover:hover) and (pointer:fine){.pad{display:none}.keyboard-controls{display:grid}}
+html.touch-device .pad:not([hidden]){display:grid!important}
+html.touch-device .keyboard-controls{display:none!important}
+html:not(.touch-device) .pad{display:none!important}
+html:not(.touch-device) .keyboard-controls{display:grid!important}
+@media (max-width:480px){
+  body{padding:6px 8px;justify-content:flex-start}
+  main{max-width:100%}
+  .hud{gap:5px;margin-bottom:9px;min-height:38px;flex-wrap:wrap}
+  h1{font-size:1rem}
+  .stats{width:100%;justify-content:space-between;gap:5px;font-size:.72rem}
+  .stats .buy{font-size:.78rem;padding:.28rem .62rem}
+  .pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,50px);gap:5px;margin-top:15px}
+  .touch-key{width:56px;height:48px}
+}
+.stats{align-items:center}
+dialog{width:min(92vw,460px);max-height:min(84vh,620px);padding:0;border:0;border-radius:20px;overflow:auto;background:var(--field);color:var(--ink);box-shadow:0 0 0 3px var(--cap-edge)}
+dialog::backdrop{background:rgba(10,12,30,.55)}
+.shophead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px 10px}
+.shophead h2{margin:0;font-size:1.25rem;font-weight:700}
+.wallet{margin:2px 0 0;color:var(--muted)}
+.wallet b{color:var(--ink);font-variant-numeric:tabular-nums}
+.list{list-style:none;margin:0;padding:0 18px 8px}
+.item{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--cap-edge)}
+.item canvas{width:56px;height:56px;border-radius:12px;background:var(--bg)}
+.nm{font-weight:700}
+.pr{color:var(--muted);font-size:.9rem}
+.buy{font:inherit;font-weight:700;padding:.4rem 1rem;border-radius:999px;border:2px solid var(--cap-edge);background:var(--cap);color:var(--ink);cursor:pointer}
+.buy.main{background:var(--cap-on);border-color:var(--cap-on);color:var(--cap-on-ink)}
+.buy:disabled{opacity:.55;cursor:default}
+.buy:focus-visible{outline:3px solid var(--player);outline-offset:2px}
+.accountbody{padding:4px 18px 18px;min-width:min(82vw,320px)}
+.auth-field{display:grid;gap:6px;margin:10px 0;color:var(--muted);font-size:.92rem}
+.auth-field input{width:100%;padding:10px 12px;border:1px solid var(--cap-edge);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.auth-field input:focus{outline:2px solid var(--player);outline-offset:1px}
+.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#accountuser[hidden],#accountguest[hidden]{display:none}
+.pause[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header class="hud">
+    <h1>Atrapa las estrellas</h1>
+    <p class="stats"><span>Ronda <b id="score">0</b></span><span>Total ★ <b id="walletscore">0</b></span><span>Tiempo <b id="time">30</b></span><button class="buy pause" id="pausebtn" type="button" aria-pressed="false" aria-label="Pausar juego" hidden>⏸ Pausa</button><button class="buy" id="shopbtn" type="button">Tienda</button><button class="buy" id="accountbtn" type="button">Cuenta</button></p>
+  </header>
+  <div class="stage">
+    <canvas id="c" width="640" height="400" role="img" aria-label="Campo de juego con tu personaje y una estrella"></canvas>
+    <div class="veil" id="veil">
+      <div>
+        <p class="big" id="vt">Haz clic para empezar</p>
+        <p class="sub" id="vs">En PC usa W, A, S, D o las flechas; en teléfono, los controles en cruz. Atrapa estrellas durante 30 segundos.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pad" id="pad" role="group" aria-label="Joystick direccional táctil" hidden>
+    <button class="touch-key w" data-k="w" aria-label="Arriba">W</button>
+    <button class="touch-key a" data-k="a" aria-label="Izquierda">A</button>
+    <button class="touch-key s" data-k="s" aria-label="Abajo">S</button>
+    <button class="touch-key d" data-k="d" aria-label="Derecha">D</button>
+  </div>
+  <div class="keyboard-controls" role="img" aria-label="Controles de teclado: W arriba, A izquierda, S abajo, D derecha">
+    <span class="keycap w">W</span><span class="keycap a">A</span><span class="keycap s">S</span><span class="keycap d">D</span>
+  </div>
+</main>
+<dialog id="shop" aria-labelledby="shoptitle">
+  <div class="shophead">
+    <div>
+      <h2 id="shoptitle">Tienda de aspectos</h2>
+      <p class="wallet">Tienes ★ <b id="wallet">0</b></p>
+    </div>
+    <button class="buy" id="shopclose" type="button">Cerrar</button>
+  </div>
+  <ul class="list" id="list"></ul>
+</dialog>
+<dialog id="account" aria-labelledby="accounttitle">
+  <div class="shophead">
+    <div><h2 id="accounttitle">Tu cuenta</h2><p class="wallet" id="accountstatus">Sin conexión a una cuenta: el progreso se guarda en este navegador.</p></div>
+    <button class="buy" id="accountclose" type="button">Cerrar</button>
+  </div>
+  <div class="accountbody">
+    <div id="accountguest">
+      <label class="auth-field">Correo electrónico<input id="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label class="auth-field">Contraseña<input id="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required></label>
+      <p class="wallet" id="authmessage" role="status" aria-live="polite"></p>
+      <div class="auth-actions"><button class="buy" id="loginbtn" type="button">Iniciar sesión</button><button class="buy main" id="registerbtn" type="button">Crear cuenta</button></div>
+    </div>
+    <div id="accountuser" hidden><p id="userwelcome"></p><p>Tu progreso se sincroniza con tu cuenta.</p><button class="buy" id="logoutbtn" type="button">Cerrar sesión</button></div>
+  </div>
+</dialog>
+<script src="firebase-config.js"></script>
+<script type="module">
+(function(){
+  const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+  const W=640,H=400,R=18,SPEED=260;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+  const $=id=>document.getElementById(id);
+  const touchDevice=(navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches||!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  document.documentElement.classList.toggle('touch-device',touchDevice);
+  const veil=$('veil'),vt=$('vt'),vs=$('vs'),scoreEl=$('score'),timeEl=$('time');
+  const keys={w:0,a:0,s:0,d:0};
+  const releaseTimers={w:0,a:0,s:0,d:0};
+  const MAP={KeyW:'w',ArrowUp:'w',KeyA:'a',ArrowLeft:'a',KeyS:'s',ArrowDown:'s',KeyD:'d',ArrowRight:'d'};
+  const keycaps={};document.querySelectorAll('.keycap').forEach(el=>{keycaps[el.classList.contains('w')?'w':el.classList.contains('a')?'a':el.classList.contains('s')?'s':'d']=el});
+  const pad=$('pad'),touchKeys={};document.querySelectorAll('.touch-key').forEach(el=>{touchKeys[el.dataset.k]=el});
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let p,stars=[],score,time,state='ready',endedAt=0,last=0,starSpawn=0;
+  const dlg=$('shop');
+  const accountDialog=$('account');
+  const SKINS=[
+    {id:'cobalto',n:'Cobalto',pr:0,c:'#19c9a0',a:'antena',h:'#ffc400'},
+    {id:'menta',n:'Menta',pr:10,c:'#11b98f',a:'antena',h:'#ffe14d'},
+    {id:'fresa',n:'Fresa',pr:25,c:'#ff5c93',a:'orejas'},
+    {id:'uva',n:'Uva',pr:50,c:'#9b5cff',a:'gorro',h:'#ff5c93'},
+    {id:'rey',n:'Rey',pr:100,c:'#ff9f1c',a:'corona',h:'#ffe14d'}
+  ];
+  let wallet=0,owned=['cobalto'],skin='cobalto',auth=null,db=null,currentUser=null,cloudReady=false,saveTimer=0;
+  let doc,getDoc,setDoc,serverTimestamp,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged;
+  try{
+    const s=JSON.parse(localStorage.getItem('atrapa-v1')||'null');
+    if(s){wallet=Math.max(0,Math.floor(+s.wallet||0));if(Array.isArray(s.owned))owned=SKINS.map(x=>x.id).filter(id=>s.owned.includes(id));skin=s.skin}
+  }catch(e){}
+  if(!owned.includes('cobalto'))owned.push('cobalto');
+  if(!owned.includes(skin))skin='cobalto';
+  function localProgress(){return {wallet:wallet,owned:owned,skin:skin}}
+  function save(){
+    const data=localProgress();
+    try{localStorage.setItem('atrapa-v1',JSON.stringify(data))}catch(e){}
+    if(currentUser&&cloudReady){clearTimeout(saveTimer);saveTimer=setTimeout(()=>writeCloud(data),350)}
+  }
+  async function writeCloud(data=localProgress()){
+    if(!currentUser||!cloudReady)return;
+    try{await setDoc(doc(db,'players',currentUser.uid),{...data,updatedAt:serverTimestamp()});$('accountstatus').textContent='Progreso sincronizado.'}
+    catch(e){$('accountstatus').textContent='No se pudo sincronizar. Se conserva en este dispositivo; revisa tu conexión.'}
+  }
+  function progressFrom(data){
+    if(!data||!Number.isFinite(Number(data.wallet))||!Array.isArray(data.owned))return false;
+    wallet=Math.max(0,Math.floor(Number(data.wallet)));
+    owned=SKINS.map(s=>s.id).filter(id=>data.owned.includes(id));
+    if(!owned.includes('cobalto'))owned.unshift('cobalto');
+    skin=owned.includes(data.skin)?data.skin:'cobalto';
+    saveLocalOnly();renderShop();show();return true;
+  }
+  function saveLocalOnly(){try{localStorage.setItem('atrapa-v1',JSON.stringify(localProgress()))}catch(e){}}
+  function authMessage(message){$('authmessage').textContent=message}
+  function friendlyAuthError(e){
+    const codes={'auth/invalid-email':'Ese correo no parece válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo. Inicia sesión.','auth/invalid-credential':'El correo o la contraseña no coinciden.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/wrong-password':'La contraseña no coincide.','auth/too-many-requests':'Hubo muchos intentos. Espera un momento y prueba otra vez.','auth/network-request-failed':'No hay conexión a internet.','auth/operation-not-allowed':'Falta activar el acceso por correo en la configuración de Firebase.'};
+    return codes[e.code]||'No se pudo completar. Revisa la conexión y la configuración de Firebase.'
+  }
+  function validConfig(c){return !!(c&&c.apiKey&&c.projectId&&c.appId&&!String(c.apiKey).includes('PEGA_'))}
+  async function syncSignedInUser(user){
+    currentUser=user;$('accountguest').hidden=true;$('accountuser').hidden=false;$('userwelcome').textContent='Sesión iniciada: '+user.email;$('accountstatus').textContent='Cargando tu progreso…';
+    try{
+      const ref=doc(db,'players',user.uid),snap=await getDoc(ref);
+      if(snap.exists())progressFrom(snap.data());else await writeCloud();
+      $('accountstatus').textContent='Progreso sincronizado.';
+    }catch(e){$('accountstatus').textContent='No se pudo cargar la nube. Se conserva el progreso de este dispositivo.'}
+  }
+  async function authAction(action){
+    const email=$('email').value.trim(),password=$('password').value;
+    if(!auth){authMessage(validConfig(window.FIREBASE_CONFIG)?'Conéctate a internet y vuelve a abrir el juego para iniciar sesión.':'Primero hay que conectar el juego con tu proyecto gratuito de Firebase; sigue la guía incluida.');return}
+    if(!email||!password){authMessage('Escribe tu correo y contraseña.');return}
+    $('loginbtn').disabled=$('registerbtn').disabled=true;authMessage('Conectando…');
+    try{if(action==='register')await createUserWithEmailAndPassword(auth,email,password);else await signInWithEmailAndPassword(auth,email,password);authMessage('Listo.');}
+    catch(e){authMessage(friendlyAuthError(e))}
+    finally{$('loginbtn').disabled=$('registerbtn').disabled=false}
+  }
+  function cur(){return SKINS.find(s=>s.id===skin)||SKINS[0]}
+  function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+  function drawChar(g,x,y,lx,ly,sk,C){
+    const col=sk.c||C.player,h=sk.h||col;
+    g.lineWidth=2.5;g.lineJoin='round';g.strokeStyle=C.ink;g.fillStyle=h;
+    if(sk.a==='orejas'){for(const d of[-1,1]){g.beginPath();g.moveTo(x+d*4,y-R+4);g.lineTo(x+d*13,y-R-9);g.lineTo(x+d*15,y-R+6);g.closePath();g.fill();g.stroke()}}
+    if(sk.a==='antena'){g.beginPath();g.moveTo(x,y-R+2);g.lineTo(x,y-R-11);g.stroke();g.beginPath();g.arc(x,y-R-13,4,0,7);g.fill();g.stroke()}
+    g.fillStyle=col;g.beginPath();g.arc(x,y,R,0,7);g.fill();g.stroke();
+    g.fillStyle=h;
+    if(sk.a==='gorro'){g.beginPath();g.moveTo(x-10,y-R+3);g.lineTo(x+10,y-R+3);g.lineTo(x,y-R-17);g.closePath();g.fill();g.stroke()}
+    if(sk.a==='corona'){g.beginPath();g.moveTo(x-10,y-R+3);g.lineTo(x-10,y-R-8);g.lineTo(x-5,y-R-2);g.lineTo(x,y-R-10);g.lineTo(x+5,y-R-2);g.lineTo(x+10,y-R-8);g.lineTo(x+10,y-R+3);g.closePath();g.fill();g.stroke()}
+    g.fillStyle=sk.c?'#ffffff':C.eye;
+    for(const d of[-1,1]){g.beginPath();g.arc(x+lx*6-ly*5.5*d,y+ly*6+lx*5.5*d,3.6,0,7);g.fill()}
+  }
+  function renderShop(){
+    const C={ink:css('--ink'),player:css('--player'),eye:css('--eye')},list=$('list');
+    $('wallet').textContent=wallet;list.textContent='';
+    SKINS.forEach(sk=>{
+      const own=owned.includes(sk.id),li=el('li','item'),pv=el('canvas'),info=el('div'),b=el('button','buy');
+      pv.width=pv.height=112;pv.setAttribute('aria-hidden','true');
+      const g=pv.getContext('2d');g.scale(1.7,1.7);drawChar(g,33,45,1,0,sk,C);
+      info.append(el('div','nm',sk.n),el('div','pr',own?'Tuyo':'★ '+sk.pr));
+      b.type='button';
+      if(skin===sk.id){b.textContent='Equipado';b.disabled=true}
+      else if(own){b.textContent='Equipar';b.onclick=()=>{skin=sk.id;save();renderShop()}}
+      else if(wallet>=sk.pr){b.textContent='Comprar';b.classList.add('main');b.onclick=()=>{wallet-=sk.pr;owned.push(sk.id);skin=sk.id;save();renderShop()}}
+      else{b.textContent='Faltan '+(sk.pr-wallet)+' ★';b.disabled=true}
+      li.append(pv,info,b);list.append(li);
+    });
+  }
+  $('shopbtn').addEventListener('click',()=>{renderShop();dlg.showModal()});
+  $('shopclose').addEventListener('click',()=>dlg.close());
+  const accountDlg=$('account');
+  $('accountbtn').addEventListener('click',()=>accountDlg.showModal());
+  $('accountclose').addEventListener('click',()=>accountDlg.close());
+  $('loginbtn').addEventListener('click',()=>authAction('login'));
+  $('registerbtn').addEventListener('click',()=>authAction('register'));
+  $('logoutbtn').addEventListener('click',async()=>{if(auth)await signOut(auth)});
+
+  function show(){scoreEl.textContent=score;$('walletscore').textContent=wallet;timeEl.textContent=Math.ceil(time)}
+  function spawn(){
+    if(stars.length>=12)return;
+    let x,y;
+    do{x=40+Math.random()*(W-80);y=40+Math.random()*(H-80)}while(Math.hypot(x-p.x,y-p.y)<70);
+    stars.push({x:x,y:y});
+  }
+  function reset(){p={x:W/2,y:H/2,vx:0,vy:0,lx:1,ly:0};score=0;time=30;stars=[];starSpawn=0;spawn();spawn();spawn();show()}
+  function start(){
+    if(state==='play'||state==='paused')return;
+    if(state==='over'&&performance.now()-endedAt<700)return;
+    reset();state='play';veil.hidden=true;pad.hidden=false;setPauseButton(true,false);
+  }
+  function setPauseButton(visible,paused){
+    const b=$('pausebtn');b.hidden=!visible;b.setAttribute('aria-pressed',String(paused));
+    b.textContent=paused?'▶ Seguir':'⏸ Pausa';b.setAttribute('aria-label',paused?'Reanudar juego':'Pausar juego');
+  }
+  function pauseGame(){
+    if(state!=='play')return;
+    state='paused';releaseStick();p.vx=0;p.vy=0;
+    vt.textContent='Juego en pausa';vs.textContent='Pulsa Seguir para continuar.';
+    veil.hidden=false;pad.hidden=true;setPauseButton(true,true);
+  }
+  function resumeGame(){
+    if(state!=='paused')return;
+    state='play';veil.hidden=true;pad.hidden=false;setPauseButton(true,false);
+  }
+  function end(){
+    state='over';endedAt=performance.now();
+    vt.textContent=score===0?'Ninguna estrella':score===1?'1 estrella':score+' estrellas';
+    save();setPauseButton(false,false);vs.textContent='Llevas ★ '+wallet+' en total. Haz clic o pulsa una tecla para jugar otra vez.';
+    veil.hidden=false;pad.hidden=true;
+  }
+  function press(k,on){
+    keys[k]=on?1:0;clearTimeout(releaseTimers[k]);
+    if(on){keycaps[k].classList.add('active');touchKeys[k].classList.add('active')}
+    else releaseTimers[k]=setTimeout(()=>{keycaps[k].classList.remove('active');touchKeys[k].classList.remove('active')},130);
+  }
+
+  addEventListener('keydown',e=>{
+    if(e.code==='Space'&&!dlg.open&&!accountDialog.open){e.preventDefault();if(state==='paused')resumeGame();else if(state==='play')pauseGame();else start();return}
+    const k=MAP[e.code];if(!k||dlg.open||accountDialog.open)return;
+    if(state==='paused'){e.preventDefault();return}
+    e.preventDefault();press(k,1);
+    if(!e.repeat)start();
+  });
+  addEventListener('keyup',e=>{const k=MAP[e.code];if(k)press(k,0)});
+  addEventListener('blur',()=>{Object.keys(keys).forEach(k=>press(k,0));releaseStick()});
+  veil.addEventListener('click',()=>{if(state==='paused')resumeGame();else start()});
+  $('pausebtn').addEventListener('click',()=>{if(state==='paused')resumeGame();else pauseGame()});
+  function releaseStick(){Object.keys(keys).forEach(k=>press(k,0))}
+  Object.keys(touchKeys).forEach(k=>{
+    const b=touchKeys[k];
+    b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k,1);start()});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>press(k,0)));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+
+  function frame(now){
+    const dt=Math.min((now-last)/1000||0,.05);last=now;
+    if(state!=='play'||dlg.open)return;
+    const ax=keys.d-keys.a,ay=keys.s-keys.w,n=Math.hypot(ax,ay)||1,k=Math.min(1,10*dt);
+    p.vx+=(ax/n*SPEED-p.vx)*k;p.vy+=(ay/n*SPEED-p.vy)*k;
+    p.x=Math.max(R,Math.min(W-R,p.x+p.vx*dt));
+    p.y=Math.max(R,Math.min(H-R,p.y+p.vy*dt));
+    if(ax||ay){p.lx=ax/n;p.ly=ay/n}
+    let caught=false;
+    for(let i=stars.length-1;i>=0;i--)if(Math.hypot(stars[i].x-p.x,stars[i].y-p.y)<R+14){score++;wallet++;stars.splice(i,1);caught=true}
+    if(caught)save();
+    starSpawn+=dt*3;while(starSpawn>=1){spawn();starSpawn-=1}
+    time-=dt;if(time<=0){time=0;end()}
+    show();
+  }
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+  function draw(now){
+    const field=css('--field'),grid=css('--grid'),ink=css('--ink'),
+          player=css('--player'),eye=css('--eye'),starC=css('--star');
+    ctx.fillStyle=field;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();
+    for(let x=40;x<W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H)}
+    for(let y=40;y<H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y)}
+    ctx.stroke();
+    ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle=ink;
+    const s=reduce?1:1+.1*Math.sin(now/220);
+    for(const star of stars){ctx.save();ctx.translate(star.x,star.y);ctx.scale(s,s);
+      ctx.fillStyle=starC;ctx.beginPath();
+      for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?7:15;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+    drawChar(ctx,p.x,p.y,p.lx,p.ly,cur(),{ink:ink,player:player,eye:eye});
+  }
+  function loop(now){frame(now);draw(now);requestAnimationFrame(loop)}
+  if(validConfig(window.FIREBASE_CONFIG)){
+    $('accountstatus').textContent=navigator.onLine?'Conectando con la nube…':'Sin internet: la partida se guarda en este dispositivo.';
+    (async()=>{try{
+      const [appSdk,authSdk,storeSdk]=await Promise.all([
+        import('https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js')
+      ]);
+      const app=appSdk.initializeApp(window.FIREBASE_CONFIG);auth=authSdk.getAuth(app);db=storeSdk.getFirestore(app);
+      ({createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}=authSdk);
+      ({doc,getDoc,setDoc,serverTimestamp}=storeSdk);
+      cloudReady=true;$('accountstatus').textContent='Inicia sesión para guardar tu progreso en la nube.';
+      onAuthStateChanged(auth,user=>{if(user)syncSignedInUser(user);else{currentUser=null;$('accountguest').hidden=false;$('accountuser').hidden=true;$('accountstatus').textContent='Sin sesión: el progreso se guarda en este navegador.'}});
+      addEventListener('online',()=>{if(currentUser)writeCloud()});
+    }catch(e){console.error('Firebase initialization failed',e);$('accountstatus').textContent='No se pudo conectar: '+(e&&e.message?e.message:'error desconocido')+'. El progreso queda guardado en este dispositivo.'}})();
+  }else{$('accountstatus').textContent='Cuenta en la nube sin configurar. La partida se guarda en este navegador.'}
+  reset();requestAnimationFrame(loop);
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw-v15.js').catch(function(){})})}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "Atrapa las estrellas",
+  "short_name": "Estrellas",
+  "description": "Atrapa estrellas: teclado en PC y joystick táctil en teléfono, visible durante la partida.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dfe4f5",
+  "theme_color": "#3a4bff",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
