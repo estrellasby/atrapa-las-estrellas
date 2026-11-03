@@ -64,6 +64,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:8/5}
 .keycap{transition:transform .07s,box-shadow .07s,background .07s,color .07s}
 .keycap.w{grid-column:2;grid-row:1}.keycap.a{grid-column:1;grid-row:2}.keycap.s{grid-column:2;grid-row:2}.keycap.d{grid-column:3;grid-row:2}
 @media (hover:hover) and (pointer:fine){.pad{display:none}.keyboard-controls{display:grid}}
+html.touch-device .pad:not([hidden]){display:grid!important}
+html.touch-device .keyboard-controls{display:none!important}
+@media (max-width:768px){.pad:not([hidden]){display:grid!important}.keyboard-controls{display:none!important}}
 @media (max-width:480px){
   body{padding:6px 8px;justify-content:flex-start}
   main{max-width:100%}
@@ -157,6 +160,8 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   const dpr=Math.min(window.devicePixelRatio||1,2);
   cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
   const $=id=>document.getElementById(id);
+  const touchDevice=(navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches||!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  document.documentElement.classList.toggle('touch-device',touchDevice);
   const veil=$('veil'),vt=$('vt'),vs=$('vs'),scoreEl=$('score'),timeEl=$('time');
   const keys={w:0,a:0,s:0,d:0};
   const releaseTimers={w:0,a:0,s:0,d:0};
@@ -166,6 +171,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let p,stars=[],score,time,state='ready',endedAt=0,last=0,starSpawn=0;
   const dlg=$('shop');
+  const accountDialog=$('account');
   const SKINS=[
     {id:'cobalto',n:'Cobalto',pr:0,c:'#19c9a0',a:'antena',h:'#ffc400'},
     {id:'menta',n:'Menta',pr:10,c:'#11b98f',a:'antena',h:'#ffe14d'},
@@ -303,8 +309,8 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   }
 
   addEventListener('keydown',e=>{
-    if(e.code==='Space'&&!dlg.open){e.preventDefault();if(state==='paused')resumeGame();else if(state==='play')pauseGame();else start();return}
-    const k=MAP[e.code];if(!k||dlg.open)return;
+    if(e.code==='Space'&&!dlg.open&&!accountDialog.open){e.preventDefault();if(state==='paused')resumeGame();else if(state==='play')pauseGame();else start();return}
+    const k=MAP[e.code];if(!k||dlg.open||accountDialog.open)return;
     if(state==='paused'){e.preventDefault();return}
     e.preventDefault();press(k,1);
     if(!e.repeat)start();
@@ -374,7 +380,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw-v12.js').catch(function(){})})}
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 </body>
 </html>
