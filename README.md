@@ -3,7 +3,7 @@
 Un juego web sencillo para atrapar estrellas. Funciona en computadora con WASD o las flechas y en teléfonos con controles táctiles.
 
 - Jugar: https://estrellas-efa68.web.app/
-- Código: https://github.com/USUARIO/atrapa-las-estrellas
+- Código: https://github.com/estrellasby/atrapa-las-estrellas
 
 ## Ejecutarlo en tu computadora
 
