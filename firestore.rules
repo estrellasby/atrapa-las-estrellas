@@ -9,7 +9,7 @@ service cloud.firestore {
         && request.resource.data.wallet is int
         && request.resource.data.wallet >= 0
         && request.resource.data.owned is list
-        && request.resource.data.owned.size() <= 5
+        && request.resource.data.owned.size() <= 20
         && request.resource.data.skin is string
         && request.resource.data.updatedAt is timestamp;
     }
