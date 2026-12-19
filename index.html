@@ -53,20 +53,11 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:8/5}
 .veil[hidden]{display:none}
 .big{margin:0 0 6px;font-size:1.7rem;font-weight:700}
 .sub{margin:0 auto;max-width:34ch;color:var(--muted)}
-.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,50px);gap:5px;justify-content:center;margin-top:16px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.pad[hidden]{display:none}
-.touch-key{display:grid;place-items:center;width:54px;height:48px;padding:0;border:1px solid #34395e;border-radius:11px;background:linear-gradient(145deg,#2c3158,#222646);color:#f0f1ff;font:700 1.05rem "Fredoka",system-ui,sans-serif;box-shadow:0 5px 0 #0b0d1d;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .07s,box-shadow .07s,background .07s}
-.touch-key.w{grid-column:2;grid-row:1}.touch-key.a{grid-column:1;grid-row:2}.touch-key.s{grid-column:2;grid-row:2}.touch-key.d{grid-column:3;grid-row:2}
-.touch-key.active{transform:translateY(5px) scale(.96);box-shadow:0 0 0 #0b0d1d;background:var(--cap-on);color:var(--cap-on-ink);border-color:var(--cap-on)}
-.keyboard-controls{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px);gap:7px;margin-top:18px;justify-content:center;align-items:center}
+.keyboard-controls{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px);gap:7px;margin-top:18px;justify-content:center;align-items:center}
 .keycap{display:grid;place-items:center;height:44px;border:2px solid var(--cap-edge);border-radius:10px;background:var(--cap);color:var(--ink);font-weight:700;font-size:1rem;box-shadow:0 4px 0 var(--cap-edge)}
 .keycap.active{transform:translateY(5px) scale(.96);box-shadow:0 0 0 var(--cap-edge);background:var(--cap-on);border-color:var(--cap-on);color:var(--cap-on-ink)}
 .keycap{transition:transform .07s,box-shadow .07s,background .07s,color .07s}
 .keycap.w{grid-column:2;grid-row:1}.keycap.a{grid-column:1;grid-row:2}.keycap.s{grid-column:2;grid-row:2}.keycap.d{grid-column:3;grid-row:2}
-@media (hover:hover) and (pointer:fine){.pad{display:none}.keyboard-controls{display:grid}}
-html.touch-device .pad:not([hidden]){display:grid!important}
-html.touch-device .keyboard-controls{display:none!important}
-@media (max-width:1100px){.pad:not([hidden]){display:grid!important}.keyboard-controls{display:none!important}}
 @media (max-width:480px){
   body{padding:6px 8px;justify-content:flex-start}
   main{max-width:100%}
@@ -74,10 +65,17 @@ html.touch-device .keyboard-controls{display:none!important}
   h1{font-size:1rem}
   .stats{width:100%;justify-content:space-between;gap:5px;font-size:.72rem}
   .stats .buy{font-size:.78rem;padding:.28rem .62rem}
-  .pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,50px);gap:5px;margin-top:15px}
-  .touch-key{width:56px;height:48px}
 }
 .stats{align-items:center}
+.joy{display:none;justify-content:center;align-items:center;width:100%;height:170px;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html.touch-play .joy:not([hidden]){display:flex}
+html.touch-play .keyboard-controls{display:none}
+@media (hover:none) and (pointer:coarse){html:not(.kbd-play) .keyboard-controls{display:none}}
+.joy-base{position:relative;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#2c3158 0 38%,#20244a 39% 100%);border:2px solid #34395e;box-shadow:0 6px 0 #0b0d1d}
+.joy-base::before{content:"";position:absolute;inset:14px;border-radius:50%;border:2px dashed rgba(255,255,255,.08)}
+.joy-knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffa3c6,var(--cap-on) 60%);border:2px solid #0b0d1d;box-shadow:0 5px 0 #8f2d55;transition:transform .14s ease-out}
+.joy-base.active .joy-knob{transition:none;box-shadow:0 2px 0 #8f2d55}
+@media (prefers-reduced-motion:reduce){.joy-knob{transition:none}}
 .hud{flex-wrap:wrap}
 .stats{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
 #soundbtn{padding:.4rem .7rem}
@@ -116,15 +114,12 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
     <div class="veil" id="veil">
       <div>
         <p class="big" id="vt">Haz clic para empezar</p>
-        <p class="sub" id="vs">En PC usa W, A, S, D o las flechas; en teléfono, los controles en cruz. Atrapa estrellas durante 30 segundos.</p>
+        <p class="sub" id="vs">En PC usa W, A, S, D o las flechas; en teléfono, toca para jugar y usa el joystick. Atrapa estrellas durante 30 segundos.</p>
       </div>
     </div>
   </div>
-  <div class="pad" id="pad" role="group" aria-label="Joystick direccional táctil" hidden>
-    <button class="touch-key w" data-k="w" aria-label="Arriba">W</button>
-    <button class="touch-key a" data-k="a" aria-label="Izquierda">A</button>
-    <button class="touch-key s" data-k="s" aria-label="Abajo">S</button>
-    <button class="touch-key d" data-k="d" aria-label="Derecha">D</button>
+  <div class="joy" id="pad" role="group" aria-label="Joystick táctil: arrastra el círculo para moverte" hidden>
+    <div class="joy-base" id="joybase"><div class="joy-knob" id="joyknob"></div></div>
   </div>
   <div class="keyboard-controls" role="img" aria-label="Controles de teclado: W arriba, A izquierda, S abajo, D derecha">
     <span class="keycap w">W</span><span class="keycap a">A</span><span class="keycap s">S</span><span class="keycap d">D</span>
@@ -163,14 +158,16 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   const dpr=Math.min(window.devicePixelRatio||1,2);
   cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
   const $=id=>document.getElementById(id);
-  const touchDevice=(navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches||!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(screen.width<=1100);
-  document.documentElement.classList.toggle('touch-device',touchDevice);
   const veil=$('veil'),vt=$('vt'),vs=$('vs'),scoreEl=$('score'),timeEl=$('time');
   const keys={w:0,a:0,s:0,d:0};
   const releaseTimers={w:0,a:0,s:0,d:0};
   const MAP={KeyW:'w',ArrowUp:'w',KeyA:'a',ArrowLeft:'a',KeyS:'s',ArrowDown:'s',KeyD:'d',ArrowRight:'d'};
   const keycaps={};document.querySelectorAll('.keycap').forEach(el=>{keycaps[el.classList.contains('w')?'w':el.classList.contains('a')?'a':el.classList.contains('s')?'s':'d']=el});
-  const pad=$('pad'),touchKeys={};document.querySelectorAll('.touch-key').forEach(el=>{touchKeys[el.dataset.k]=el});
+  const pad=$('pad'),joyBase=$('joybase'),joyKnob=$('joyknob'),joy={x:0,y:0,id:null};
+  // El joystick solo aparece cuando alguien juega tocando la pantalla; con teclado vuelve a ocultarse.
+  function setTouchPlay(on){document.documentElement.classList.toggle('touch-play',on)}
+  addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')setTouchPlay(true)},true);
+  addEventListener('touchstart',()=>setTouchPlay(true),{capture:true,passive:true});
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let p,stars=[],score,time,state='ready',endedAt=0,last=0,starSpawn=0,parts=[],pops=[],combo=0,lastCatch=0,lastTick=0,shake=0;
   const dlg=$('shop');
@@ -365,11 +362,12 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   }
   function press(k,on){
     keys[k]=on?1:0;clearTimeout(releaseTimers[k]);
-    if(on){keycaps[k].classList.add('active');touchKeys[k].classList.add('active')}
-    else releaseTimers[k]=setTimeout(()=>{keycaps[k].classList.remove('active');touchKeys[k].classList.remove('active')},130);
+    if(on)keycaps[k].classList.add('active');
+    else releaseTimers[k]=setTimeout(()=>keycaps[k].classList.remove('active'),130);
   }
 
   addEventListener('keydown',e=>{
+    if(MAP[e.code]||e.code==='Space'){setTouchPlay(false);document.documentElement.classList.add('kbd-play')}
     if(e.code==='Space'&&!dlg.open&&!accountDialog.open){e.preventDefault();if(state==='paused')resumeGame();else if(state==='play')pauseGame();else start();return}
     const k=MAP[e.code];if(!k||dlg.open||accountDialog.open)return;
     if(state==='paused'){e.preventDefault();return}
@@ -380,19 +378,34 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   addEventListener('blur',()=>{Object.keys(keys).forEach(k=>press(k,0));releaseStick()});
   veil.addEventListener('click',()=>{if(state==='paused')resumeGame();else start()});
   $('pausebtn').addEventListener('click',()=>{if(state==='paused')resumeGame();else pauseGame()});
-  function releaseStick(){Object.keys(keys).forEach(k=>press(k,0))}
-  Object.keys(touchKeys).forEach(k=>{
-    const b=touchKeys[k];
-    b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k,1);start()});
-    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>press(k,0)));
-    b.addEventListener('contextmenu',e=>e.preventDefault());
+  function releaseStick(){Object.keys(keys).forEach(k=>press(k,0));joyEnd()}
+  function joyMove(e){
+    const r=joyBase.getBoundingClientRect(),max=r.width/2-16;
+    let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}
+    joyKnob.style.transform='translate('+dx+'px,'+dy+'px)';
+    const m=Math.min(d,max)/max;
+    if(m<.15){joy.x=joy.y=0}else{const s=(m-.15)/.85,len=Math.hypot(dx,dy);joy.x=dx/len*s;joy.y=dy/len*s}
+  }
+  function joyEnd(e){
+    if(e&&e.pointerId!==joy.id)return;
+    joy.id=null;joy.x=joy.y=0;joyKnob.style.transform='';joyBase.classList.remove('active');
+  }
+  pad.addEventListener('pointerdown',e=>{
+    e.preventDefault();if(joy.id!==null)return;
+    joy.id=e.pointerId;try{pad.setPointerCapture(e.pointerId)}catch(_){}
+    joyBase.classList.add('active');joyMove(e);start();
   });
+  pad.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){e.preventDefault();joyMove(e)}});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,joyEnd));
+  pad.addEventListener('contextmenu',e=>e.preventDefault());
 
   function frame(now){
     const dt=Math.min((now-last)/1000||0,.05);last=now;
     if(state!=='play'||dlg.open)return;
-    const ax=keys.d-keys.a,ay=keys.s-keys.w,n=Math.hypot(ax,ay)||1,k=Math.min(1,10*dt);
-    p.vx+=(ax/n*SPEED-p.vx)*k;p.vy+=(ay/n*SPEED-p.vy)*k;
+    const kx=keys.d-keys.a,ky=keys.s-keys.w,kn=Math.hypot(kx,ky)||1,k=Math.min(1,10*dt);
+    const ax=joy.id!==null?joy.x:kx/kn,ay=joy.id!==null?joy.y:ky/kn,n=Math.hypot(ax,ay)||1;
+    p.vx+=(ax*SPEED-p.vx)*k;p.vy+=(ay*SPEED-p.vy)*k;
     p.x=Math.max(R,Math.min(W-R,p.x+p.vx*dt));
     p.y=Math.max(R,Math.min(H-R,p.y+p.vy*dt));
     if(ax||ay){p.lx=ax/n;p.ly=ay/n}

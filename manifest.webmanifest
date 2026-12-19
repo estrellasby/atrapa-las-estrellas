@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Atrapa las estrellas",
   "short_name": "Estrellas",
-  "description": "Atrapa estrellas: teclado en PC y joystick táctil en teléfono, visible durante la partida.",
+  "description": "Atrapa estrellas: teclado en PC y joystick táctil en teléfono que aparece al jugar tocando la pantalla.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
