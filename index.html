@@ -187,6 +187,10 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
     {id:'claude',n:'Claude',pr:750,c:'#d97757',a:'rayos',h:'#e8926f',e:'#2b1a14',secreto:true}
   ];
   let wallet=0,owned=['cobalto'],skin='cobalto',auth=null,db=null,currentUser=null,cloudReady=false,saveTimer=0;
+  // Cuentas con estrellas infinitas (UID de Firebase Authentication).
+  const OWNERS=['KjyWRf5wAvdytn5A9gRgH5EOFJl1'];
+  function infinite(){return !!currentUser&&OWNERS.includes(currentUser.uid)}
+  function walletText(){return infinite()?'∞':wallet}
   let doc,getDoc,setDoc,serverTimestamp,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged;
   try{
     const s=JSON.parse(localStorage.getItem('atrapa-v1')||'null');
@@ -221,7 +225,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   }
   function validConfig(c){return !!(c&&c.apiKey&&c.projectId&&c.appId&&!String(c.apiKey).includes('PEGA_'))}
   async function syncSignedInUser(user){
-    currentUser=user;$('accountguest').hidden=true;$('accountuser').hidden=false;$('userwelcome').textContent='Sesión iniciada: '+user.email;$('accountstatus').textContent='Cargando tu progreso…';
+    currentUser=user;show();renderShop();$('accountguest').hidden=true;$('accountuser').hidden=false;$('userwelcome').textContent='Sesión iniciada: '+user.email;$('accountstatus').textContent='Cargando tu progreso…';
     try{
       const ref=doc(db,'players',user.uid),snap=await getDoc(ref);
       if(snap.exists())progressFrom(snap.data());else await writeCloud();
@@ -385,7 +389,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   }
   function renderShop(){
     const C={ink:css('--ink'),player:css('--player'),eye:css('--eye')},list=$('list');
-    $('wallet').textContent=wallet;list.textContent='';
+    $('wallet').textContent=walletText();list.textContent='';
     SKINS.forEach(sk=>{
       const own=owned.includes(sk.id),li=el('li','item'),pv=el('canvas'),info=el('div'),b=el('button','buy');
       pv.width=pv.height=112;pv.setAttribute('aria-hidden','true');
@@ -396,7 +400,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
       b.type='button';
       if(skin===sk.id){b.textContent='Equipado';b.disabled=true}
       else if(own){b.textContent='Equipar';b.onclick=()=>{skin=sk.id;trail=[];play('equip');save();renderShop()}}
-      else if(wallet>=sk.pr){b.textContent='Comprar';b.classList.add('main');b.onclick=()=>{wallet-=sk.pr;owned.push(sk.id);skin=sk.id;trail=[];play('buy');save();renderShop();show()}}
+      else if(infinite()||wallet>=sk.pr){b.textContent='Comprar';b.classList.add('main');b.onclick=()=>{if(!infinite())wallet-=sk.pr;owned.push(sk.id);skin=sk.id;trail=[];play('buy');save();renderShop();show()}}
       else{b.textContent='Faltan '+(sk.pr-wallet)+' ★';b.disabled=true}
       li.append(pv,info,b);list.append(li);
     });
@@ -411,7 +415,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   $('registerbtn').addEventListener('click',()=>authAction('register'));
   $('logoutbtn').addEventListener('click',async()=>{if(auth)await signOut(auth)});
 
-  function show(){scoreEl.textContent=score;$('walletscore').textContent=wallet;timeEl.textContent=Math.ceil(time)}
+  function show(){scoreEl.textContent=score;$('walletscore').textContent=walletText();timeEl.textContent=Math.ceil(time)}
   function spawn(){
     if(stars.length>=12)return;
     let x,y;
@@ -441,7 +445,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   function end(){
     state='over';endedAt=performance.now();play('end');
     vt.textContent=score===0?'Ninguna estrella':score===1?'1 estrella':score+' estrellas';
-    save();setPauseButton(false,false);vs.textContent='Llevas ★ '+wallet+' en total. Haz clic o pulsa una tecla para jugar otra vez.';
+    save();setPauseButton(false,false);vs.textContent='Llevas ★ '+walletText()+' en total. Haz clic o pulsa una tecla para jugar otra vez.';
     veil.hidden=false;pad.hidden=true;
   }
   function press(k,on){
@@ -550,7 +554,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
       ({createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}=authSdk);
       ({doc,getDoc,setDoc,serverTimestamp}=storeSdk);
       cloudReady=true;$('accountstatus').textContent='Inicia sesión para guardar tu progreso en la nube.';
-      onAuthStateChanged(auth,user=>{if(user)syncSignedInUser(user);else{currentUser=null;$('accountguest').hidden=false;$('accountuser').hidden=true;$('accountstatus').textContent='Sin sesión: el progreso se guarda en este navegador.'}});
+      onAuthStateChanged(auth,user=>{if(user)syncSignedInUser(user);else{currentUser=null;show();renderShop();$('accountguest').hidden=false;$('accountuser').hidden=true;$('accountstatus').textContent='Sin sesión: el progreso se guarda en este navegador.'}});
       addEventListener('online',()=>{if(currentUser)writeCloud()});
     }catch(e){console.error('Firebase initialization failed',e);$('accountstatus').textContent='No se pudo conectar: '+(e&&e.message?e.message:'error desconocido')+'. El progreso queda guardado en este dispositivo.'}})();
   }else{$('accountstatus').textContent='Cuenta en la nube sin configurar. La partida se guarda en este navegador.'}
