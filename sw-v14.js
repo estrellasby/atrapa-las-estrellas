@@ -1,7 +1,8 @@
-const V = 'atrapa-v23';
+const V = 'atrapa-v24';
 const FILES = ['./', 'index.html', 'upgrade.html', 'actualizar.html', 'controles-movil.html', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// 'reload' salta la caché del navegador, que puede tener los archivos de la versión anterior hasta una hora.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));

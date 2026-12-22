@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<!-- La letra se carga aparte: con mala conexión, el juego no debe esperarla para aparecer. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   color-scheme:dark;
@@ -101,6 +102,11 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
 .auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #accountuser[hidden],#accountguest[hidden]{display:none}
 .pause[hidden]{display:none}
+.version{display:block;margin:14px auto 0;padding:6px 14px;border:1px solid var(--cap);border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:.88rem;cursor:pointer}
+.version:hover{color:var(--ink)}
+.version:focus-visible{outline:3px solid var(--player);outline-offset:2px}
+.version.new{background:var(--cap);color:var(--star);font-weight:700}
+.joy:not([hidden])~.version{visibility:hidden}
 </style>
 </head>
 <body>
@@ -121,6 +127,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   <div class="joy" id="pad" role="group" aria-label="Joystick táctil: arrastra el círculo para moverte" hidden>
     <div class="joy-base" id="joybase"><div class="joy-knob" id="joyknob"></div></div>
   </div>
+  <button class="version" id="versionbtn" type="button">Versión</button>
   <div class="keyboard-controls" role="img" aria-label="Controles de teclado: W arriba, A izquierda, S abajo, D derecha">
     <span class="keycap w">W</span><span class="keycap a">A</span><span class="keycap s">S</span><span class="keycap d">D</span>
   </div>
@@ -150,6 +157,13 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
     <div id="accountuser" hidden><p id="userwelcome"></p><p>Tu progreso se sincroniza con tu cuenta.</p><button class="buy" id="logoutbtn" type="button">Cerrar sesión</button></div>
   </div>
 </dialog>
+<dialog id="about" aria-labelledby="abouttitle">
+  <div class="shophead">
+    <div><h2 id="abouttitle">Versión</h2><p class="wallet" id="versionstatus" role="status" aria-live="polite"></p></div>
+    <button class="buy" id="aboutclose" type="button">Cerrar</button>
+  </div>
+  <div class="accountbody"><div class="auth-actions"><button class="buy main" id="updatebtn" type="button" hidden>Actualizar ahora</button><button class="buy" id="checkbtn" type="button">Buscar actualizaciones</button></div></div>
+</dialog>
 <script src="firebase-config.js"></script>
 <script type="module">
 (function(){
@@ -171,7 +185,6 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let p,stars=[],score,time,state='ready',endedAt=0,last=0,starSpawn=0,parts=[],pops=[],trail=[],trailStep=0,twinkleStep=0,idle=0,combo=0,lastCatch=0,lastTick=0,shake=0;
   const dlg=$('shop');
-  const accountDialog=$('account');
   const SKINS=[
     {id:'cobalto',n:'Cobalto',pr:0,c:'#19c9a0',a:'antena',h:'#ffc400'},
     {id:'menta',n:'Menta',pr:10,c:'#11b98f',a:'antena',h:'#ffe14d'},
@@ -444,6 +457,60 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   $('registerbtn').addEventListener('click',()=>authAction('register'));
   $('logoutbtn').addEventListener('click',async()=>{if(auth)await signOut(auth)});
 
+  // --- Versión ---
+  // Es el mismo número que el "atrapa-vNN" de sw.js: se suben juntos en cada cambio.
+  const VERSION=24;
+  const GITHUB=['https://api.github.com/repos/estrellasby/atrapa-las-estrellas/contents/sw.js?ref=main','https://raw.githubusercontent.com/estrellasby/atrapa-las-estrellas/main/sw.js'];
+  const inApp=/; wv\)/.test(navigator.userAgent),about=$('about');
+  let checking=false;
+  // Lee la versión del primer sw.js que responda; 0 si no responde ninguno.
+  async function versionAt(...urls){
+    for(const url of urls){
+      const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);
+      try{
+        const r=await fetch(url,{cache:'no-store',signal:stop.signal,headers:{Accept:'application/vnd.github.raw'}}),v=r.ok&&/atrapa-v(\d+)/.exec(await r.text());
+        if(v)return +v[1];
+      }catch(e){}finally{clearTimeout(timer)}
+    }
+    return 0;
+  }
+  function versionNote(status,badge,isNew){
+    $('versionstatus').textContent=status;$('updatebtn').hidden=true;
+    if(badge===undefined)return;
+    $('versionbtn').textContent='Versión '+VERSION+(badge&&' · '+badge);$('versionbtn').classList.toggle('new',!!isNew);
+  }
+  async function checkVersion(){
+    if(checking)return;
+    checking=true;$('checkbtn').disabled=true;versionNote('Buscando en GitHub…');
+    // "here" es la que cargaría esta página al recargarse: la publicada en la web o la que ya descargó la app.
+    let [github,here]=await Promise.all([versionAt(...GITHUB),versionAt('sw.js')]);
+    // La app descarga lo nuevo al abrirse: se espera un poco por si está en camino.
+    for(let i=0;inApp&&i<10&&github>VERSION&&here<=VERSION;i++){
+      versionNote('Hay una versión nueva: la '+github+'. Descargándola…','¡hay una nueva!',true);
+      await new Promise(r=>setTimeout(r,1500));here=await versionAt('sw.js');
+    }
+    if(here>VERSION){versionNote('Hay una versión nueva: la '+here+'. Ya está lista.','¡hay una nueva!',true);$('updatebtn').hidden=false}
+    else if(github>VERSION)versionNote(inApp?'Hay una versión nueva: la '+github+'. Sal de la app y vuelve a entrar para descargarla.':'La versión '+github+' ya está en GitHub, pero todavía no en esta web.','¡hay una nueva!',true);
+    else if(github)versionNote('Tienes la última versión. Comprobado en GitHub a las '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),'última versión ✓');
+    else versionNote('No se pudo consultar GitHub. Revisa tu conexión y vuelve a intentarlo.','');
+    checking=false;$('checkbtn').disabled=false;
+  }
+  // En la web el juego se abre desde la copia del service worker: se borra para que la recarga traiga la nueva.
+  async function updateNow(){
+    $('updatebtn').disabled=true;
+    try{
+      if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+      if(window.caches)for(const key of await caches.keys())await caches.delete(key);
+    }catch(e){}
+    location.reload();
+  }
+  $('abouttitle').textContent='Versión '+VERSION;versionNote('','');
+  $('versionbtn').addEventListener('click',()=>{about.showModal();checkVersion()});
+  $('aboutclose').addEventListener('click',()=>about.close());
+  $('checkbtn').addEventListener('click',checkVersion);
+  $('updatebtn').addEventListener('click',updateNow);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+
   function show(){scoreEl.textContent=score;$('walletscore').textContent=walletText();timeEl.textContent=Math.ceil(time)}
   function spawn(){
     if(stars.length>=12)return;
@@ -485,8 +552,9 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
 
   addEventListener('keydown',e=>{
     if(MAP[e.code]||e.code==='Space'){setTouchPlay(false);document.documentElement.classList.add('kbd-play')}
-    if(e.code==='Space'&&!dlg.open&&!accountDialog.open){e.preventDefault();if(state==='paused')resumeGame();else if(state==='play')pauseGame();else start();return}
-    const k=MAP[e.code];if(!k||dlg.open||accountDialog.open)return;
+    const busy=document.querySelector('dialog[open]');
+    if(e.code==='Space'&&!busy){e.preventDefault();if(state==='paused')resumeGame();else if(state==='play')pauseGame();else start();return}
+    const k=MAP[e.code];if(!k||busy)return;
     if(state==='paused'){e.preventDefault();return}
     e.preventDefault();press(k,1);
     if(!e.repeat)start();
@@ -592,7 +660,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   function resync(){if(auth)sync();else connect()}
   addEventListener('online',resync);
   document.addEventListener('visibilitychange',resync);
-  connect();
+  connect();checkVersion();
   reset();requestAnimationFrame(loop);
 })();
 </script>
