@@ -106,15 +106,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
 .version:hover{color:var(--ink)}
 .version:focus-visible{outline:3px solid var(--player);outline-offset:2px}
 .version.new{background:var(--cap);color:var(--star);font-weight:700}
-.android{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:14px;margin-top:18px;padding:12px 16px;border-radius:18px;background:var(--field);box-shadow:0 0 0 2px #2b3053}
-.android[hidden]{display:none}
-.android img{display:block;border-radius:12px}
-.android h2{margin:0;font-size:1.05rem;font-weight:700}
-.android p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
-.android a{text-align:center;text-decoration:none;white-space:nowrap}
-@media (max-width:480px){.android{grid-template-columns:48px 1fr}.android a{grid-column:1/-1}}
-.joy:not([hidden])~.version,.joy:not([hidden])~.android{visibility:hidden}
-html.touch-play .joy:not([hidden])~.android{display:none}
+.joy:not([hidden])~.version{visibility:hidden}
 </style>
 </head>
 <body>
@@ -139,15 +131,6 @@ html.touch-play .joy:not([hidden])~.android{display:none}
   <div class="keyboard-controls" role="img" aria-label="Controles de teclado: W arriba, A izquierda, S abajo, D derecha">
     <span class="keycap w">W</span><span class="keycap a">A</span><span class="keycap s">S</span><span class="keycap d">D</span>
   </div>
-  <section class="android" id="android" aria-labelledby="androidtitle">
-    <img src="icon-192.png" alt="" width="48" height="48">
-    <div>
-      <h2 id="androidtitle">App para Android</h2>
-      <p>Juega a pantalla completa y sin internet. Si Android lo pide, permite instalar apps de esta fuente.</p>
-    </div>
-    <!-- La APK se baja de GitHub: el plan gratuito de Firebase Hosting no admite archivos .apk. -->
-    <a class="buy main" href="https://raw.githubusercontent.com/estrellasby/atrapa-las-estrellas/main/android/atrapa-las-estrellas.apk">Descargar APK</a>
-  </section>
 </main>
 <dialog id="shop" aria-labelledby="shoptitle">
   <div class="shophead">
@@ -476,10 +459,9 @@ html.touch-play .joy:not([hidden])~.android{display:none}
 
   // --- Versión ---
   // Es el mismo número que el "atrapa-vNN" de sw.js: se suben juntos en cada cambio.
-  const VERSION=25;
+  const VERSION=24;
   const GITHUB=['https://api.github.com/repos/estrellasby/atrapa-las-estrellas/contents/sw.js?ref=main','https://raw.githubusercontent.com/estrellasby/atrapa-las-estrellas/main/sw.js'];
   const inApp=/; wv\)/.test(navigator.userAgent),about=$('about');
-  $('android').hidden=inApp;
   let checking=false;
   // Lee la versión del primer sw.js que responda; 0 si no responde ninguno.
   async function versionAt(...urls){
