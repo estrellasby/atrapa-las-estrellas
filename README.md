@@ -3,6 +3,7 @@
 Un juego web sencillo para atrapar estrellas. Funciona en computadora con WASD o las flechas y en teléfonos con un joystick táctil que aparece al tocar la pantalla.
 
 - Jugar: https://estrellas-efa68.web.app/
+- App para Android: [descargar APK](https://raw.githubusercontent.com/estrellasby/atrapa-las-estrellas/main/android/atrapa-las-estrellas.apk) (Android 7 o posterior)
 - Código: https://github.com/estrellasby/atrapa-las-estrellas
 
 ## Ejecutarlo en tu computadora

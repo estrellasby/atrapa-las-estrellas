@@ -1,4 +1,4 @@
-const V = 'atrapa-v24';
+const V = 'atrapa-v25';
 const FILES = ['./', 'index.html', 'upgrade.html', 'actualizar.html', 'controles-movil.html', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 // 'reload' salta la caché del navegador, que puede tener los archivos de la versión anterior hasta una hora.
 self.addEventListener('install', e => {
