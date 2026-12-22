@@ -6,6 +6,7 @@
       "firestore.rules",
       "README-FIREBASE.txt",
       "server.py",
+      "android/**",
       ".firebaserc",
       ".git/**",
       "node_modules/**"

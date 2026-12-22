@@ -5,6 +5,12 @@ Un juego web sencillo para atrapar estrellas. Funciona en computadora con WASD o
 - Jugar: https://estrellas-efa68.web.app/
 - Código: https://github.com/estrellasby/atrapa-las-estrellas
 
+## Descargar APK Android
+
+[Descargar atrapa-las-estrellas.apk](https://raw.githubusercontent.com/estrellasby/atrapa-las-estrellas/main/android/atrapa-las-estrellas.apk)
+
+Necesita Android 7 o posterior. Si el teléfono lo pide al abrirla, permite instalar apps de esa fuente.
+
 ## Ejecutarlo en tu computadora
 
 Abre esta carpeta en una terminal y ejecuta:
