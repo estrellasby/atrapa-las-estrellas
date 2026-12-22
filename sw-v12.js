@@ -1,4 +1,4 @@
-const V = 'atrapa-v22';
+const V = 'atrapa-v23';
 const FILES = ['./', 'index.html', 'upgrade.html', 'actualizar.html', 'controles-movil.html', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

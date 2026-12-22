@@ -186,55 +186,84 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
     {id:'vip',n:'El VIP',pr:1000,c:'#f7b918',a:'sombrero',h:'#ffd54a',e:'#1b1a2e',vip:true},
     {id:'claude',n:'Claude',pr:750,c:'#d97757',a:'rayos',h:'#e8926f',e:'#2b1a14',secreto:true}
   ];
-  let wallet=0,owned=['cobalto'],skin='cobalto',auth=null,db=null,currentUser=null,cloudReady=false,saveTimer=0;
+  let wallet,owned,skin,link,auth=null,db=null,currentUser=null,connecting=null,syncing=false,syncAgain=false,saveTimer=0;
   // Cuentas con estrellas infinitas (UID de Firebase Authentication).
   const OWNERS=['KjyWRf5wAvdytn5A9gRgH5EOFJl1'];
   function infinite(){return !!currentUser&&OWNERS.includes(currentUser.uid)}
   function walletText(){return infinite()?'∞':wallet}
-  let doc,getDoc,setDoc,serverTimestamp,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged;
-  try{
-    const s=JSON.parse(localStorage.getItem('atrapa-v1')||'null');
-    if(s){wallet=Math.max(0,Math.floor(+s.wallet||0));if(Array.isArray(s.owned))owned=SKINS.map(x=>x.id).filter(id=>s.owned.includes(id));skin=s.skin}
-  }catch(e){}
-  if(!owned.includes('cobalto'))owned.push('cobalto');
-  if(!owned.includes(skin))skin='cobalto';
-  function localProgress(){return {wallet:wallet,owned:owned,skin:skin}}
-  function save(){
-    const data=localProgress();
-    try{localStorage.setItem('atrapa-v1',JSON.stringify(data))}catch(e){}
-    if(currentUser&&cloudReady){clearTimeout(saveTimer);saveTimer=setTimeout(()=>writeCloud(data),350)}
+  let doc,runTransaction,serverTimestamp,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged;
+  // --- Progreso ---
+  // Siempre se juega con la copia de este dispositivo. "link" dice de qué cuenta es (uid) y lo que esa cuenta ya tiene
+  // de aquí (base): a la nube se le suma solo la diferencia, aunque se juegue sin internet o en varios dispositivos.
+  const STORE='atrapa-v1';
+  function tidy(d){
+    const own=[...new Set(['cobalto',...(Array.isArray(d.owned)?d.owned:[])])];
+    return {wallet:Math.max(0,Math.floor(Number(d.wallet)||0)),owned:own,skin:own.includes(d.skin)?d.skin:'cobalto'};
   }
-  async function writeCloud(data=localProgress()){
-    if(!currentUser||!cloudReady)return;
-    try{await setDoc(doc(db,'players',currentUser.uid),{...data,updatedAt:serverTimestamp()});$('accountstatus').textContent='Progreso sincronizado.'}
-    catch(e){$('accountstatus').textContent='No se pudo sincronizar. Se conserva en este dispositivo; revisa tu conexión.'}
+  function localProgress(){return tidy({wallet,owned,skin})}
+  function setProgress(p){({wallet,owned,skin}=p)}
+  function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  function saveLocal(key=STORE){try{localStorage.setItem(key,JSON.stringify({...localProgress(),link}))}catch(e){}}
+  function restore(key){
+    let s=null;try{s=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+    if(!s)return false;
+    setProgress(tidy(s));link=s.link||{uid:null,base:localProgress()};return true;
   }
-  function progressFrom(data){
-    if(!data||!Number.isFinite(Number(data.wallet))||!Array.isArray(data.owned))return false;
-    wallet=Math.max(0,Math.floor(Number(data.wallet)));
-    owned=SKINS.map(s=>s.id).filter(id=>data.owned.includes(id));
-    if(!owned.includes('cobalto'))owned.unshift('cobalto');
-    skin=owned.includes(data.skin)?data.skin:'cobalto';
-    saveLocalOnly();renderShop();show();return true;
+  if(!restore(STORE)){setProgress(tidy({}));link={uid:null,base:localProgress()}}
+  function save(){saveLocal();clearTimeout(saveTimer);saveTimer=setTimeout(sync,1500)}
+  // Lo pendiente es de la cuenta que lo ganó: si entra otra, se aparta hasta que vuelva la primera.
+  function useAccount(uid){
+    if(link.uid&&link.uid!==uid){
+      saveLocal(STORE+'-'+link.uid);
+      if(!restore(STORE+'-'+uid))link={uid,base:localProgress()};
+    }
+    link.uid=uid;saveLocal();
   }
-  function saveLocalOnly(){try{localStorage.setItem('atrapa-v1',JSON.stringify(localProgress()))}catch(e){}}
+  // Aplica a "cloud" lo que cambió en "here" desde "base".
+  function merge(cloud,here,base){
+    return tidy({wallet:cloud.wallet+here.wallet-base.wallet,owned:cloud.owned.concat(here.owned.filter(id=>!base.owned.includes(id))),skin:here.skin===base.skin?cloud.skin:here.skin});
+  }
+  async function sync(){
+    if(!currentUser)return;
+    if(syncing){syncAgain=true;return}
+    syncing=true;syncAgain=false;
+    const user=currentUser,mine=link,sent=localProgress(),ref=doc(db,'players',user.uid);
+    try{
+      const result=await runTransaction(db,async t=>{
+        const snap=await t.get(ref),cloud=snap.exists()?tidy(snap.data()):null;
+        // Un intento anterior pudo guardarse sin que llegara la respuesta: entonces la cuenta ya lo tiene.
+        const base=cloud&&mine.tried&&same(cloud,mine.tried.result)?mine.tried.sent:mine.base;
+        const next=cloud?merge(cloud,sent,base):sent;
+        if(!cloud||!same(cloud,next)){
+          mine.tried={sent,result:next};saveLocal();
+          t.set(ref,{...next,updatedAt:serverTimestamp()});
+        }
+        return next;
+      });
+      if(user===currentUser&&mine===link){
+        const now=localProgress();
+        setProgress(merge(result,now,sent));link={uid:user.uid,base:result};saveLocal();
+        if(!same(now,localProgress())){show();renderShop()}
+        $('accountstatus').textContent='Progreso sincronizado.';
+      }
+    }catch(e){$('accountstatus').textContent='No se pudo sincronizar. Lo que ganes se guarda aquí y se sumará a tu cuenta cuando vuelva internet.'}
+    syncing=false;
+    if(syncAgain)sync();
+  }
   function authMessage(message){$('authmessage').textContent=message}
   function friendlyAuthError(e){
     const codes={'auth/invalid-email':'Ese correo no parece válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo. Inicia sesión.','auth/invalid-credential':'El correo o la contraseña no coinciden.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/wrong-password':'La contraseña no coincide.','auth/too-many-requests':'Hubo muchos intentos. Espera un momento y prueba otra vez.','auth/network-request-failed':'No hay conexión a internet.','auth/operation-not-allowed':'Falta activar el acceso por correo en la configuración de Firebase.'};
     return codes[e.code]||'No se pudo completar. Revisa la conexión y la configuración de Firebase.'
   }
   function validConfig(c){return !!(c&&c.apiKey&&c.projectId&&c.appId&&!String(c.apiKey).includes('PEGA_'))}
-  async function syncSignedInUser(user){
-    currentUser=user;show();renderShop();$('accountguest').hidden=true;$('accountuser').hidden=false;$('userwelcome').textContent='Sesión iniciada: '+user.email;$('accountstatus').textContent='Cargando tu progreso…';
-    try{
-      const ref=doc(db,'players',user.uid),snap=await getDoc(ref);
-      if(snap.exists())progressFrom(snap.data());else await writeCloud();
-      $('accountstatus').textContent='Progreso sincronizado.';
-    }catch(e){$('accountstatus').textContent='No se pudo cargar la nube. Se conserva el progreso de este dispositivo.'}
+  function syncSignedInUser(user){
+    currentUser=user;useAccount(user.uid);show();renderShop();$('accountguest').hidden=true;$('accountuser').hidden=false;$('userwelcome').textContent='Sesión iniciada: '+user.email;$('accountstatus').textContent='Cargando tu progreso…';
+    sync();
   }
   async function authAction(action){
     const email=$('email').value.trim(),password=$('password').value;
-    if(!auth){authMessage(validConfig(window.FIREBASE_CONFIG)?'Conéctate a internet y vuelve a abrir el juego para iniciar sesión.':'Primero hay que conectar el juego con tu proyecto gratuito de Firebase; sigue la guía incluida.');return}
+    if(!auth){authMessage('Conectando…');await connect()}
+    if(!auth){authMessage(validConfig(window.FIREBASE_CONFIG)?'Conéctate a internet para iniciar sesión.':'Primero hay que conectar el juego con tu proyecto gratuito de Firebase; sigue la guía incluida.');return}
     if(!email||!password){authMessage('Escribe tu correo y contraseña.');return}
     $('loginbtn').disabled=$('registerbtn').disabled=true;authMessage('Conectando…');
     try{if(action==='register')await createUserWithEmailAndPassword(auth,email,password);else await signInWithEmailAndPassword(auth,email,password);authMessage('Listo.');}
@@ -445,7 +474,7 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   function end(){
     state='over';endedAt=performance.now();play('end');
     vt.textContent=score===0?'Ninguna estrella':score===1?'1 estrella':score+' estrellas';
-    save();setPauseButton(false,false);vs.textContent='Llevas ★ '+walletText()+' en total. Haz clic o pulsa una tecla para jugar otra vez.';
+    save();if(!auth)connect();setPauseButton(false,false);vs.textContent='Llevas ★ '+walletText()+' en total. Haz clic o pulsa una tecla para jugar otra vez.';
     veil.hidden=false;pad.hidden=true;
   }
   function press(k,on){
@@ -542,22 +571,28 @@ dialog::backdrop{background:rgba(10,12,30,.55)}
   }
   let fxLast=0;
   function loop(now){frame(now);const fdt=Math.min((now-fxLast)/1000||0,.05);fxLast=now;if(state!=='paused'&&!dlg.open)updateFx(fdt);draw(now);requestAnimationFrame(loop)}
-  if(validConfig(window.FIREBASE_CONFIG)){
-    $('accountstatus').textContent=navigator.onLine?'Conectando con la nube…':'Sin internet: la partida se guarda en este dispositivo.';
-    (async()=>{try{
-      const [appSdk,authSdk,storeSdk]=await Promise.all([
-        import('https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js'),
-        import('https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js')
-      ]);
-      const app=appSdk.initializeApp(window.FIREBASE_CONFIG);auth=authSdk.getAuth(app);db=storeSdk.getFirestore(app);
+  // Carga Firebase. Si la página se abrió sin internet, se vuelve a intentar al recuperarlo, al volver al juego o al acabar una ronda.
+  const SDK=['app','auth','firestore'].map(name=>'https://www.gstatic.com/firebasejs/13.1.0/firebase-'+name+'.js');
+  function connect(){return connecting||(connecting=loadFirebase().finally(()=>{connecting=null}))}
+  async function loadFirebase(){
+    if(!validConfig(window.FIREBASE_CONFIG)){$('accountstatus').textContent='Cuenta en la nube sin configurar. La partida se guarda en este navegador.';return}
+    $('accountstatus').textContent='Conectando con la nube…';
+    try{
+      // Un import() que falla ya no se puede repetir sin recargar la página: antes se comprueba que los archivos llegan.
+      await Promise.all(SDK.map(async url=>{const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);await r.arrayBuffer()}));
+      const [appSdk,authSdk,storeSdk]=await Promise.all(SDK.map(url=>import(url)));
+      const app=appSdk.initializeApp(window.FIREBASE_CONFIG);db=storeSdk.getFirestore(app);auth=authSdk.getAuth(app);
       ({createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}=authSdk);
-      ({doc,getDoc,setDoc,serverTimestamp}=storeSdk);
-      cloudReady=true;$('accountstatus').textContent='Inicia sesión para guardar tu progreso en la nube.';
+      ({doc,runTransaction,serverTimestamp}=storeSdk);
+      $('accountstatus').textContent='Inicia sesión para guardar tu progreso en la nube.';
       onAuthStateChanged(auth,user=>{if(user)syncSignedInUser(user);else{currentUser=null;show();renderShop();$('accountguest').hidden=false;$('accountuser').hidden=true;$('accountstatus').textContent='Sin sesión: el progreso se guarda en este navegador.'}});
-      addEventListener('online',()=>{if(currentUser)writeCloud()});
-    }catch(e){console.error('Firebase initialization failed',e);$('accountstatus').textContent='No se pudo conectar: '+(e&&e.message?e.message:'error desconocido')+'. El progreso queda guardado en este dispositivo.'}})();
-  }else{$('accountstatus').textContent='Cuenta en la nube sin configurar. La partida se guarda en este navegador.'}
+    }catch(e){console.warn('Firebase no disponible',e);$('accountstatus').textContent='Sin conexión con la nube. Lo que ganes se guarda aquí y, si tienes cuenta, se sumará a ella cuando vuelva internet.'}
+  }
+  // Al salir del juego sube lo último; al volver trae lo que haya cambiado en otros dispositivos.
+  function resync(){if(auth)sync();else connect()}
+  addEventListener('online',resync);
+  document.addEventListener('visibilitychange',resync);
+  connect();
   reset();requestAnimationFrame(loop);
 })();
 </script>
